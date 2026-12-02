@@ -1,0 +1,41 @@
+name: UI tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Install Playwright browsers
+        run: mvn -B exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps" -Dexec.classpathScope=test
+
+      - name: Run tests
+        run: mvn -B clean test
+
+      - name: Generate HTML test report
+        if: always()
+        run: mvn -B surefire-report:report-only
+
+      - name: Upload test results and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results
+          if-no-files-found: ignore
+          path: |
+            target/site/surefire-report.html
+            target/surefire-reports/
+            target/screenshots/
